@@ -10,12 +10,9 @@
  * Tests whose name starts with BUG- assert the *contractual* behaviour; a failure is the evidence
  * of the defect and is quoted in the QA report.
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { describe, expect, it } from 'vitest';
 
+import type { Presentation } from './index.js';
 import {
   addSlide,
   createDocumentHistory,
@@ -45,6 +42,13 @@ const slide = (id = 'sld_a', elements: ReturnType<typeof createTextElement>[] = 
   createSlide({ id, name: 'S', elements });
 
 const doc0 = () => createPresentation({ id: 'prs_a', title: 'T', slides: [slide()] });
+
+/** Reads `text` off an element only after narrowing the discriminated union. */
+const textOf = (doc: Presentation, slideId: string, elementId: string): string | undefined => {
+  const element = findElement(doc, slideId, elementId);
+
+  return element?.kind === 'text' ? element.text : undefined;
+};
 
 describe('QA: Result combinators', () => {
   it('ok/err produce the documented shape and narrow with isOk/isErr', () => {
@@ -111,7 +115,7 @@ describe('QA: document immutability / reference sharing', () => {
     if (!result.ok) return;
     (el as { text: string }).text = 'mutated-outside';
 
-    expect(findElement(result.value, 'sld_a', 'txt_c')?.text).toBe('hi');
+    expect(textOf(result.value, 'sld_a', 'txt_c')).toBe('hi');
   });
 
   it('updateElement leaves untouched elements referentially stable (structural sharing)', () => {
@@ -128,10 +132,10 @@ describe('QA: document immutability / reference sharing', () => {
     const updated = updateElement(withTwo.value, 'sld_a', 'txt_a', { text: 'changed' });
     if (!updated.ok) throw new Error('update failed');
 
-    expect(findElement(updated.value, 'sld_a', 'txt_a')?.text).toBe('changed');
+    expect(textOf(updated.value, 'sld_a', 'txt_a')).toBe('changed');
     expect(findElement(updated.value, 'sld_a', 'txt_b')).toBe(findElement(withTwo.value, 'sld_a', 'txt_b'));
     // the input document must not be modified
-    expect(findElement(withTwo.value, 'sld_a', 'txt_a')?.text).toBe('hi');
+    expect(textOf(withTwo.value, 'sld_a', 'txt_a')).toBe('hi');
   });
 });
 
@@ -323,12 +327,18 @@ describe('QA: commands and history', () => {
 
 describe('QA: layer dependency direction', () => {
   it('core sources import nothing from another @auralide package', () => {
-    const srcDir = fileURLToPath(new URL('.', import.meta.url));
-    const files = readdirSync(srcDir).filter((name) => name.endsWith('.ts') && !name.includes('.test.'));
-    const offenders = files.flatMap((name) => {
-      const source = readFileSync(join(srcDir, name), 'utf8');
-      return /from\s+'@auralide\//.test(source) ? [name] : [];
-    });
+    // Raw sources through Vite's glob: the audit keeps working without adding Node types to a
+    // package that must stay free of Node APIs.
+    const sources = (
+      import.meta as unknown as {
+        glob: (
+          pattern: string,
+          options: { eager: true; query: string; import: string },
+        ) => Record<string, string>;
+      }
+    ).glob('./*.ts', { eager: true, query: '?raw', import: 'default' });
+    const files = Object.keys(sources).filter((name) => !name.includes('.test.'));
+    const offenders = files.filter((name) => /from\s+'@auralide\//.test(sources[name] ?? ''));
 
     expect(files.length).toBeGreaterThan(0);
     expect(offenders).toEqual([]);
