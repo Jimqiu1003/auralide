@@ -3,7 +3,24 @@ import type { Layer } from '@auralide/core';
 /**
  * Layer declaration used by architecture tooling and boundary checks.
  *
- * P0 intentionally ships no product logic here (see docs/decisions/ADR-0001-foundation.md):
- * P1 adds the first real module behind this boundary.
+ * The P1 module behind this boundary is the pure viewport/hit-testing geometry:
+ * pan, zoom and selection math with no DOM or rendering-framework coupling.
  */
 export const layer: Layer = 'canvas';
+
+export {
+  IDENTITY_VIEWPORT,
+  boundsOfRects,
+  clampScale,
+  createViewport,
+  hitTest,
+  panBy,
+  rectContainsPoint,
+  rectFromPoints,
+  rectsIntersect,
+  screenToWorld,
+  worldRectToScreen,
+  worldToScreen,
+  zoomAt,
+} from './geometry.js';
+export type { Point, Rect, Viewport } from './geometry.js';
