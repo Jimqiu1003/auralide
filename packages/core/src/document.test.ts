@@ -197,6 +197,25 @@ describe('document validation', () => {
     expect(elementsOf(doc, baseSlideId)).toHaveLength(1);
   });
 
+  it('reports a malformed slide as a document-level failure, not an element failure', () => {
+    const doc = baseDoc();
+    const malformed = failure(addSlide(doc, { id: 'sld_bad', name: '', elements: [] }));
+
+    expect(malformed.code).toBe('invalid-document');
+    expect(malformed.issues?.some((issue) => issue.startsWith('name'))).toBe(true);
+  });
+
+  it('ignores id and kind arriving inside a runtime patch, so identity survives an update', () => {
+    const doc = baseDoc();
+    const hijacked = unwrap(
+      updateElement(doc, baseSlideId, baseTextId, { id: 'txt_hijacked', kind: 'rect' } as never),
+    );
+
+    expect(findElement(hijacked, baseSlideId, baseTextId)?.id).toBe(baseTextId);
+    expect(findElement(hijacked, baseSlideId, baseTextId)?.kind).toBe('text');
+    expect(findElement(hijacked, baseSlideId, 'txt_hijacked')).toBeUndefined();
+  });
+
   it('reports missing slides and elements with distinct error codes', () => {
     const doc = baseDoc();
     const missingSlide = createTextElement({ text: 'x', x: 0, y: 0, width: 1, height: 1 });

@@ -158,6 +158,35 @@ describe('undo / redo', () => {
     expect(unwrap(history.redo())).toEqual(withSlide);
     expect(unwrap(history.redo())).toEqual(withElement);
   });
+
+  it('restores a removed middle slide at its original index', () => {
+    const before = createPresentation({
+      id: 'prs_3',
+      title: 'Deck',
+      slides: [
+        createSlide({ id: 'sld_1', name: 'One' }),
+        createSlide({ id: 'sld_2', name: 'Two' }),
+        createSlide({ id: 'sld_3', name: 'Three' }),
+      ],
+    });
+    const history = createDocumentHistory(before);
+    const ids = (): readonly string[] => history.current.slides.map((slide) => slide.id);
+
+    expect(ids()).toEqual(['sld_1', 'sld_2', 'sld_3']);
+
+    unwrap(history.execute(removeSlideCommand('sld_2')));
+
+    expect(ids()).toEqual(['sld_1', 'sld_3']);
+
+    unwrap(history.undo());
+
+    expect(ids()).toEqual(['sld_1', 'sld_2', 'sld_3']);
+    expect(history.current).toEqual(before);
+
+    unwrap(history.redo());
+
+    expect(ids()).toEqual(['sld_1', 'sld_3']);
+  });
 });
 
 describe('history failure handling', () => {

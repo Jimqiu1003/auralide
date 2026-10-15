@@ -221,19 +221,37 @@ const replaceSlide = (
   return ok({ ...doc, slides: doc.slides.map((slide, at) => (at === index ? update(slide) : slide)) });
 };
 
-export const addSlide = (doc: Presentation, slide: Slide): Result<Presentation, DocumentError> => {
+/**
+ * Inserts a slide into the presentation. `index` is clamped to the document bounds and defaults to
+ * the end, which keeps undo/redo able to restore a removed slide at its original position.
+ */
+export const insertSlide = (
+  doc: Presentation,
+  slide: Slide,
+  index?: number,
+): Result<Presentation, DocumentError> => {
   const parsed = slideSchema.safeParse(slide);
 
   if (!parsed.success) {
-    return err(documentError('invalid-element', 'Slide failed validation', describeIssues(parsed.error)));
+    return err(
+      documentError('invalid-document', 'Slide failed validation', describeIssues(parsed.error)),
+    );
   }
 
   if (findSlide(doc, parsed.data.id) !== undefined) {
     return err(documentError('invalid-document', `Slide id "${parsed.data.id}" already exists`));
   }
 
-  return ok({ ...doc, slides: [...doc.slides, parsed.data] });
+  const at = index === undefined ? doc.slides.length : Math.min(Math.max(index, 0), doc.slides.length);
+  const slides = [...doc.slides];
+  slides.splice(at, 0, parsed.data);
+
+  return ok({ ...doc, slides });
 };
+
+/** Appends a slide to the presentation. */
+export const addSlide = (doc: Presentation, slide: Slide): Result<Presentation, DocumentError> =>
+  insertSlide(doc, slide);
 
 export const removeSlide = (
   doc: Presentation,
@@ -312,6 +330,10 @@ export const removeElement = (
 /**
  * Applies a patch to an element and re-validates the result. Unknown keys, wrong-kind fields and
  * out-of-range values are rejected instead of silently entering the document.
+ *
+ * `id` and `kind` are forced back to the current values before validation: a patch arriving from
+ * JSON or an agent payload cannot rewrite the identity of the node it targets, so commands, undo
+ * and persistence keep addressing it by the id it was created with.
  */
 export const updateElement = (
   doc: Presentation,
@@ -329,7 +351,12 @@ export const updateElement = (
     return err(documentError('element-not-found', `No element with id "${elementId}"`));
   }
 
-  const parsed = elementSchema.safeParse({ ...current, ...patch });
+  const parsed = elementSchema.safeParse({
+    ...current,
+    ...patch,
+    id: current.id,
+    kind: current.kind,
+  });
 
   if (!parsed.success) {
     return err(

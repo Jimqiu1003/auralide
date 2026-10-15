@@ -12,6 +12,7 @@ import {
   findElement,
   findSlide,
   insertElement,
+  insertSlide,
   removeElement,
   removeSlide,
   updateElement,
@@ -35,6 +36,12 @@ export const noopCommand = (label = 'noop'): Command => ({
   invert: () => noopCommand(label),
 });
 
+export const insertSlideCommand = (slide: Slide, index: number): Command => ({
+  label: `insert slide ${slide.id}`,
+  run: (doc) => insertSlide(doc, slide, index),
+  invert: () => removeSlideCommand(slide.id),
+});
+
 export const addSlideCommand = (slide: Slide): Command => ({
   label: `add slide "${slide.name}"`,
   run: (doc) => addSlide(doc, slide),
@@ -45,9 +52,12 @@ export const removeSlideCommand = (slideId: string): Command => ({
   label: `remove slide ${slideId}`,
   run: (doc) => removeSlide(doc, slideId),
   invert: (before) => {
-    const slide = findSlide(before, slideId);
+    const index = before.slides.findIndex((slide) => slide.id === slideId);
+    const slide = index === -1 ? undefined : before.slides[index];
 
-    return slide === undefined ? noopCommand(`no slide ${slideId} to restore`) : addSlideCommand(slide);
+    return slide === undefined
+      ? noopCommand(`no slide ${slideId} to restore`)
+      : insertSlideCommand(slide, index);
   },
 });
 
