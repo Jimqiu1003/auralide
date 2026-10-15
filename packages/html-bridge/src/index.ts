@@ -3,7 +3,19 @@ import type { Layer } from '@auralide/core';
 /**
  * Layer declaration used by architecture tooling and boundary checks.
  *
- * P0 intentionally ships no product logic here (see docs/decisions/ADR-0001-foundation.md):
- * P1 adds the first real module behind this boundary.
+ * The P1 module behind this boundary is the pure HTML sanitizer: untrusted
+ * imported HTML must pass through {@link sanitizeHtml} before it reaches the
+ * document model or the renderer.
  */
 export const layer: Layer = 'html-bridge';
+
+export {
+  DEFAULT_ALLOWED_ATTRIBUTES,
+  DEFAULT_ALLOWED_TAGS,
+  GLOBAL_ATTRIBUTES,
+  decodeEntities,
+  isSafeStyleValue,
+  isSafeUrl,
+  sanitizeHtml,
+} from './sanitize.js';
+export type { SanitizeOptions } from './sanitize.js';
