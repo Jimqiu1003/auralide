@@ -10,7 +10,7 @@
 - License: Apache-2.0
 - Repository: public, <https://github.com/Jimqiu1003/auralide> (owner decision, 2026-10-15)
 - Development stage: P2A experimental Durable Document Foundation (on unmerged P1.5)
-- Project root: `D:\01_Projects\01_MyProjects\Auralide Dev`
+- Project root: `D:\01_MyProjects\Auralide Dev`
 - Development team: Project Owner / Lead Engineer and Compatibility & QA Engineer
   (see `docs/agents/COLLABORATION.md`)
 
@@ -102,11 +102,11 @@ Branch naming:
 
 Canonical repository:
 
-`D:\01_Projects\01_MyProjects\Auralide Dev`
+`D:\01_MyProjects\Auralide Dev`
 
 Worktree parent:
 
-`D:\01_Projects\01_MyProjects\Auralide Worktrees`
+`D:\01_MyProjects\Auralide Worktrees`
 
 - Linked worktrees must be siblings of the main repository, not nested inside it.
 - One active branch must belong to only one worktree.
